@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compte à rebours avant la cloche · 3 propositions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --primary:#0055b2; --secondary:#2396ff; --navy300:#181a1e; --navy200:#22252b;
+  --navy100:#7f88a4; --grey100:#eef2f6; --grey200:#44474f; --white:#ffffff;
+  --red:#c41538; --yellow:#fdeec1;
+  --font:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--grey100);color:var(--navy200);font-weight:500}
+
+/* ---------- Page de comparaison ---------- */
+.page{max-width:1500px;margin:0 auto;padding:40px 32px 120px}
+.page h1{font-size:44px;font-weight:700;letter-spacing:-0.03em;color:var(--navy300);line-height:1.1}
+.lede{margin-top:14px;font-size:18px;line-height:1.55;max-width:900px;color:var(--grey200)}
+.controls{position:sticky;top:0;z-index:10;margin:28px -32px 0;padding:16px 32px;background:var(--grey100);border-bottom:1px solid #b6babd}
+.ctrl-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctrl-label{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grey200);margin-right:6px}
+.btn{font:inherit;font-weight:600;font-size:15px;height:40px;padding:0 18px;border-radius:18px;border:0;background:var(--white);color:var(--navy300);cursor:pointer}
+.btn:hover{background:#e7e8eb}
+.btn.on{background:var(--navy300);color:var(--white)}
+.btn:focus-visible{outline:3px solid var(--secondary);outline-offset:2px}
+.status{margin-top:10px;font-size:14px;color:var(--grey200);font-variant-numeric:tabular-nums}
+.status b{color:var(--navy300)}
+.option{margin-top:64px}
+.opt-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:18px}
+.opt-head h2{font-size:34px;font-weight:700;letter-spacing:-0.02em;color:var(--navy300)}
+.opt-head h2 small{display:block;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+.opt-head p{font-size:16px;line-height:1.5;color:var(--grey200);max-width:640px;margin-top:8px}
+.frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:24px;background:#000}
+.frame:fullscreen{border-radius:0;width:100vw;height:100vh;aspect-ratio:auto}
+.board{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:14px}
+.board figure{background:var(--white);border-radius:20px;padding:8px 8px 12px}
+.board .frame{border-radius:12px}
+.board figcaption{font-size:13px;line-height:1.4;padding:10px 4px 0;color:var(--grey200)}
+.board figcaption b{display:block;color:var(--navy300);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.note{margin-top:64px;background:var(--white);border-radius:28px;padding:28px 32px;font-size:16px;line-height:1.6}
+.note h3{font-size:20px;color:var(--navy300);margin-bottom:8px}
+.note ul{padding-left:20px}
+@media (max-width:900px){.board{grid-template-columns:repeat(3,1fr)}}
+
+/* Mode autonome (pour Vivi) */
+body.solo{background:#000;overflow:hidden}
+body.solo .page{display:none}
+body.solo #solo{position:fixed;inset:0;aspect-ratio:auto;border-radius:0}
+
+/* ---------- Scène commune 1920 x 1080 ---------- */
+.stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;overflow:hidden;
+  font-family:var(--font);background:var(--bg);color:var(--ink);
+  transition:background-color 1.2s ease,color 1.2s ease}
+.stage *{transition:color 1.2s ease, background-color 1.2s ease, stroke 1.2s ease, fill 1.2s ease}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.brand{position:absolute;display:flex;align-items:center;gap:18px;font-weight:700;font-size:26px;letter-spacing:.14em;text-transform:uppercase}
+.brand svg{width:54px;height:54px}
+.brand i{font-style:normal;opacity:.5;margin:0 6px}
+.pill{position:absolute;height:60px;padding:0 28px;border-radius:999px;display:flex;align-items:center;font-weight:700;font-size:24px;letter-spacing:.12em;text-transform:uppercase;border:3px solid currentColor}
+.pill b{margin-left:10px;letter-spacing:.02em;font-size:28px}
+.msg{transition:opacity .35s ease, transform .35s ease}
+.msg.swap{opacity:0;transform:translateY(14px)}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.025)}24%{transform:scale(1)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+@keyframes wiggle{0%,100%{transform:rotate(0)}15%{transform:rotate(-4deg)}30%{transform:rotate(4deg)}45%{transform:rotate(-3deg)}60%{transform:rotate(2deg)}75%{transform:rotate(0)}}
+@keyframes sway{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-1.5deg) translateY(-6px)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(1.5deg) translateY(-6px)}}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+.stage.enter .anim-in{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+
+.stage .idle{display:none}
+.stage.lvl-6 .t{display:none}
+.stage.lvl-6 .idle{display:inline-block}
+.lunch{position:absolute;display:none;flex-direction:column;gap:6px;padding:20px 30px;border-radius:28px;background:var(--yellow);color:var(--navy300);border:3px solid var(--navy300);transition:none}
+.lunch *{transition:none}
+.lunch b{font-size:34px;font-weight:800;letter-spacing:-0.01em}
+.lunch span{font-size:24px;font-weight:600;line-height:1.25}
+.stage.has-lunch .lunch{display:flex;animation:rise .9s .3s cubic-bezier(.2,.8,.2,1) both}
+.stage.lvl-0 .lunch,.stage.lvl-6 .lunch{display:none}
+.d-a .lunch{right:96px;top:640px;width:600px}
+.d-b .lunch{left:120px;bottom:96px;width:600px}
+.d-c .lunch{left:1040px;top:470px;width:640px}
+/* ---------- A · Le grand chiffre ---------- */
+.d-a{--bg:var(--grey100);--ink:var(--navy300);--acc:var(--primary);--kink:var(--white);--star:var(--secondary)}
+.d-a.lvl-3{--bg:var(--secondary);--ink:var(--navy300);--acc:var(--navy300);--kink:var(--white);--star:var(--white)}
+.d-a.lvl-2{--bg:var(--primary);--ink:var(--white);--acc:var(--white);--kink:var(--primary);--star:var(--secondary)}
+.d-a.lvl-1{--bg:var(--navy300);--ink:var(--white);--acc:var(--red);--kink:var(--white);--star:var(--red)}
+.d-a.lvl-0{--bg:var(--yellow);--ink:var(--navy300);--acc:var(--primary);--kink:var(--white);--star:var(--primary)}
+.d-a .brand{left:96px;top:72px}
+.d-a .pill{right:96px;top:69px}
+.d-a .kicker{position:absolute;left:96px;top:236px;height:58px;padding:0 26px;border-radius:999px;background:var(--acc);color:var(--kink);display:flex;align-items:center;font-weight:800;font-size:26px;letter-spacing:.14em;text-transform:uppercase}
+.d-a .digits{position:absolute;left:72px;top:300px;font-size:470px;font-weight:800;letter-spacing:-0.055em;line-height:1;transform-origin:20% 60%}
+.d-a .digits .ding{display:none}
+.d-a.lvl-0 .digits .t{display:none}
+.d-a.lvl-0 .digits .ding{display:inline-block;animation:sway 2.4s ease-in-out infinite;transform-origin:50% 70%}
+.d-a.lvl-0 .digits{font-size:390px;top:290px}
+.d-a.lvl-2 .colon,.d-a.lvl-1 .colon{animation:blink 1s steps(1) infinite}
+.d-a.lvl-1 .digits{animation:beat 1s ease-in-out infinite}
+.d-a .digits.pop{animation:pop .45s ease-out}
+.d-a .star{position:absolute;right:110px;top:250px;width:380px;height:380px;stroke:var(--star);fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.d-a.lvl-1 .star,.d-a.lvl-0 .star{animation:wiggle 2.4s ease-in-out infinite}
+.d-a .msg{position:absolute;left:96px;top:800px;width:1600px;font-size:62px;font-weight:600;letter-spacing:-0.02em;line-height:1.15}
+.d-a .bar{position:absolute;left:96px;right:96px;bottom:84px;height:30px;display:flex;gap:16px}
+.d-a .seg{flex:1;position:relative;border-radius:999px;overflow:hidden}
+.d-a .seg::before{content:"";position:absolute;inset:0;background:currentColor;opacity:.16}
+.d-a .seg i{position:absolute;right:0;top:0;bottom:0;border-radius:999px;background:var(--acc)}
+.d-a.lvl-6 .bar{opacity:.35}
+
+/* ---------- B · L'anneau ---------- */
+.d-b{--bg:var(--navy300);--ink:var(--white);--ring:var(--secondary)}
+.d-b.lvl-3{--ring:var(--white)}
+.d-b.lvl-2{--ring:var(--yellow)}
+.d-b.lvl-1{--ring:#ff4d6d}
+.d-b.lvl-0{--ring:var(--yellow)}
+@keyframes breathe{0%,100%{background-color:#181a1e}50%{background-color:#2a1a20}}
+.d-b.lvl-1{animation:breathe 2.4s ease-in-out infinite}
+.d-b .brand{left:120px;top:96px}
+.d-b .kicker{position:absolute;left:120px;top:318px;font-weight:800;font-size:30px;letter-spacing:.16em;text-transform:uppercase;color:var(--ring)}
+.d-b .title{position:absolute;left:120px;top:370px;font-size:128px;font-weight:700;letter-spacing:-0.045em;line-height:1}
+.d-b .msg{position:absolute;left:120px;top:560px;width:820px;font-size:52px;font-weight:600;line-height:1.2;letter-spacing:-0.01em}
+.d-b .arrow{position:absolute;left:690px;top:720px;width:300px;height:300px;fill:none;stroke:var(--secondary);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;transform:rotate(-70deg)}
+.d-b .ringwrap{position:absolute;left:1020px;top:130px;width:820px;height:820px}
+.d-b .ringwrap svg{width:100%;height:100%;overflow:visible}
+.d-b circle{fill:none;stroke-linecap:round}
+.d-b .base{stroke:#ffffff;opacity:.10;stroke-width:46}
+.d-b .act{stroke:var(--ring);stroke-width:46;transition:stroke 1.2s ease}
+.d-b.final .act{animation:ringpulse 1s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{stroke-width:46}30%{stroke-width:60}}
+.d-b .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.d-b .digits{font-size:236px;font-weight:800;letter-spacing:-0.05em;line-height:1}
+.d-b .digits.pop{animation:pop .45s ease-out}
+.d-b .sub{margin-top:14px;font-size:28px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.d-b .ding{display:none}
+.d-b.lvl-0 .t{display:none}
+.d-b.lvl-0 .ding{display:inline-block;animation:sway 2.4s ease-in-out infinite;transform-origin:50% 70%}
+.d-b.lvl-2 .colon,.d-b.lvl-1 .colon{animation:blink 1s steps(1) infinite}
+.d-b.lvl-6 .digits{font-size:170px}
+.d-b.lvl-0 .digits{font-size:200px}
+
+/* ---------- C · Le trajet ---------- */
+/* Couleurs de la proposition A, sauf à la cloche (bleu vif propre à C) */
+.d-c{--bg:var(--grey100);--ink:var(--navy300);--acc:var(--primary);--tag:var(--navy300)}
+.d-c.lvl-3{--bg:var(--secondary);--ink:var(--navy300);--acc:var(--navy300);--tag:var(--navy300)}
+.d-c.lvl-2{--bg:var(--primary);--ink:var(--white);--acc:var(--white);--tag:var(--navy300)}
+.d-c.lvl-1{--bg:var(--navy300);--ink:var(--white);--acc:var(--red);--tag:var(--red)}
+.d-c.lvl-0{--bg:var(--secondary);--ink:var(--navy300);--acc:var(--navy300);--tag:var(--navy300)}
+.d-c .brand{left:96px;top:72px}
+.d-c .pill{right:96px;top:69px}
+.d-c .digits{position:absolute;left:80px;top:190px;font-size:330px;font-weight:800;letter-spacing:-0.055em;line-height:1}
+.d-c .digits.pop{animation:pop .45s ease-out}
+.d-c .ding{display:none}
+.d-c.lvl-0 .t{display:none}
+.d-c.lvl-0 .ding{display:inline-block;animation:sway 2.4s ease-in-out infinite;transform-origin:50% 70%}
+.d-c.lvl-2 .colon,.d-c.lvl-1 .colon{animation:blink 1s steps(1) infinite}
+.d-c .kicker{position:absolute;left:1040px;top:250px;font-weight:800;font-size:28px;letter-spacing:.16em;text-transform:uppercase;opacity:.8}
+.d-c .msg{position:absolute;left:1040px;top:300px;width:790px;font-size:56px;font-weight:600;line-height:1.15;letter-spacing:-0.015em}
+.d-c .road{position:absolute;left:160px;top:752px;width:1600px;height:18px;border-radius:999px}
+.d-c .road::before{content:"";position:absolute;inset:0;border-radius:999px;background:currentColor;opacity:.14}
+.d-c .road i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--acc)}
+.d-c .stop{position:absolute;top:761px;width:240px;margin-left:-120px;text-align:center}
+.d-c .dot{width:40px;height:40px;margin:-20px auto 0;border-radius:50%;border:7px solid currentColor;background:var(--bg);opacity:.45}
+.d-c .stop.done .dot{background:var(--acc);border-color:var(--acc);opacity:1}
+.d-c .stop b{display:block;margin-top:30px;font-size:34px;font-weight:700;letter-spacing:-0.01em}
+.d-c .stop span{display:block;margin-top:4px;font-size:24px;font-weight:600;opacity:.6}
+.d-c .marker{position:absolute;top:761px;width:0;height:0}
+.d-c .bob{position:absolute;left:-62px;top:-62px;width:124px;height:124px}
+.d-c .puck{width:124px;height:124px;border-radius:50%;background:var(--white);border:6px solid var(--navy300);display:flex;align-items:center;justify-content:center;color:var(--primary)}
+.d-c .puck svg{width:62px;height:62px}
+.d-c .tag{position:absolute;left:50%;top:-74px;transform:translateX(-50%);background:var(--tag);color:var(--white);font-weight:800;font-size:26px;letter-spacing:.14em;padding:8px 18px;border-radius:999px}
+@keyframes walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.d-c.lvl-2 .bob{animation:walk .6s ease-in-out infinite}
+.d-c.lvl-1 .bob{animation:walk .36s ease-in-out infinite}
+.d-c.lvl-0 .bob{animation:wiggle 1.6s ease-in-out infinite}
+.d-c.lvl-6 .digits{font-size:270px;top:220px}
+.d-c.lvl-6 .marker,.d-c.lvl-6 .road i{opacity:.4}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Avant la cloche · 3 propositions pour la télé</h1>
+  <p class="lede">Chaque écran affiche le temps restant avant la prochaine cloche (8 h 10, 9 h 22, 10 h 39, 11 h 51, 12 h 56, 14 h 08), à partir de 5 minutes. L'affichage a 30 secondes d'avance sur la vraie cloche. Utilise les boutons pour sauter à une minute précise ou pour voir les 5 minutes en accéléré.</p>
+
+  <div class="controls">
+    <div class="ctrl-row" id="ctrls">
+      <span class="ctrl-label">Simuler</span>
+      <button class="btn" data-sim="live">En direct</button>
+      <button class="btn" data-sim="305">5:05</button>
+      <button class="btn" data-sim="242">4:00</button>
+      <button class="btn" data-sim="182">3:00</button>
+      <button class="btn" data-sim="122">2:00</button>
+      <button class="btn" data-sim="62">1:00</button>
+      <button class="btn" data-sim="13">0:13</button>
+      <button class="btn" data-sim="-4">Cloche</button>
+      <button class="btn" data-sim="fast">Les 5 minutes en 30 s (×10)</button>
+    </div>
+    <div class="ctrl-row" id="bells" style="margin-top:10px">
+      <span class="ctrl-label">Cloche simulée</span>
+      <button class="btn on" data-bell="9,22">9 h 22 (cours pour tous)</button>
+      <button class="btn" data-bell="11,51">11 h 51 (certains dînent)</button>
+      <button class="btn" data-bell="12,56">12 h 56 (certains dînent)</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <section class="option">
+    <div class="opt-head"><div><h2><small>Proposition A</small>Le grand chiffre</h2>
+      <p>Typographie pure, lisible du bout du corridor. Le fond change de couleur à chaque palier et une barre en 5 morceaux se vide, une minute par morceau.</p></div>
+      <button class="btn" data-fs="a">Plein écran</button></div>
+    <div class="frame" id="live-a"></div>
+    <div class="board" id="board-a"></div>
+  </section>
+
+  <section class="option">
+    <div class="opt-head"><div><h2><small>Proposition B</small>L'anneau</h2>
+      <p>Fond foncé constant, un anneau de 5 segments qui s'éteint au fil des minutes et change de couleur. Mise en page en deux colonnes comme le site.</p></div>
+      <button class="btn" data-fs="b">Plein écran</button></div>
+    <div class="frame" id="live-b"></div>
+    <div class="board" id="board-b"></div>
+  </section>
+
+  <section class="option">
+    <div class="opt-head"><div><h2><small>Proposition C</small>Le trajet</h2>
+      <p>Le plus ludique : un pion « TOI » avance du casier jusqu'à la chaise. Chaque minute franchit une étape. Plus ça presse, plus il marche vite.</p></div>
+      <button class="btn" data-fs="c">Plein écran</button></div>
+    <div class="frame" id="live-c"></div>
+    <div class="board" id="board-c"></div>
+  </section>
+
+  <div class="note">
+    <h3>Comment le tampon de 30 secondes fonctionne</h3>
+    <ul>
+      <li>Vraie cloche à 9 h 22 : l'écran apparaît à 9 h 16 min 30 s en affichant 5:00, et tombe à 0 à 9 h 21 min 30 s.</li>
+      <li>À 0, l'écran affiche « Ding! » pendant 30 secondes (jusqu'à la vraie cloche), puis encore 1 minute.</li>
+      <li>Hors de cette fenêtre, l'écran indique simplement l'heure de la prochaine cloche, au cas où Vivi l'afficherait trop tôt.</li>
+      <li>Les messages changent d'une période à l'autre (et d'une journée à l'autre) pour ne pas devenir répétitifs.</li>
+      <li>Aux cloches de 11 h 51 et de 12 h 56, certains niveaux sont en dîner : le décompte reste le même, avec une carte « En dîner? Bon appétit! » et un message de fin pour les deux cas.</li>
+      <li>Pour Vivi, le même fichier s'ouvre en plein écran avec <b>?d=a</b>, <b>?d=b</b> ou <b>?d=c</b> à la fin de l'adresse.</li>
+    </ul>
+  </div>
+</div>
+<div class="frame" id="solo" style="display:none"></div>
+
+<script>
+(function(){
+"use strict";
+/* ===== Horaire ===== */
+/* [heure, minute, cloche où certains niveaux sont en dîner] */
+var BELLS=[[8,10],[9,22],[10,39],[11,51,true],[12,56,true],[14,8]];
+var BUFFER=30000, WINDOW=300000, AFTER=60000;
+
+/* ===== Messages (aucun tiret cadratin) ===== */
+var MSG={
+  6:["Le décompte commence 5 minutes avant la cloche."],
+  5:["Assez de temps pour passer au casier. Pas assez pour une autre vidéo.",
+     "Range le cell, ramasse tes affaires, c'est parti.",
+     "Dis au revoir à ton casier. Il va s'en remettre."],
+  4:["Ton prof commence à compter les têtes. Sois une tête.",
+     "Tes livres ne marcheront pas tout seuls jusqu'en classe.",
+     "Prends tes amis et montre-leur le chemin vers votre local."],
+  3:["Le corridor, ce n'est pas un salon.",
+     "Encore au casier? Ferme-le et en route.",
+     "Ta chaise se demande où tu es passé·e."],
+  2:["On marche d'un bon pas. On ne court pas.",
+     "Dernier appel pour la fontaine d'eau.",
+     "Mode efficace : activé."],
+  1:["Tu devrais voir ta porte de classe d'ici.",
+     "Dernière ligne droite. Marche vite, souris, entre.",
+     "Ton prof est déjà prêt. Toi?"],
+  L0:["En classe : bonne période. En dîner : bon appétit!",
+     "Un cours? Bonne période. Le dîner? Bon appétit!",
+     "En classe ou à la cafétéria, selon ton horaire!"],
+  0:["Si tu lis ceci dans le corridor, tu sais quoi faire.",
+     "C'est l'heure. Bonne période!",
+     "On se voit en classe. Genre, maintenant."]
+};
+var KICK_A={6:"Prochaine cloche",5:"Avant la cloche",4:"Avant la cloche",3:"Avant la cloche",2:"Avant la cloche",1:"Dernière minute",0:"C'est l'heure"};
+
+function bellLabel(i){return BELLS[i][0]+" h "+String(BELLS[i][1]).padStart(2,"0");}
+function dayOfYear(d){return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);}
+
+function computeState(nowMs){
+  var now=new Date(nowMs), found=null;
+  for(var off=0;off<3&&!found;off++){
+    for(var i=0;i<BELLS.length;i++){
+      var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+off,BELLS[i][0],BELLS[i][1],0,0);
+      if(d.getTime()-nowMs>-AFTER){found={d:d,i:i};break;}
+    }
+  }
+  var real=found.d.getTime()-nowMs, disp=real-BUFFER;
+  var phase=disp>WINDOW?"idle":(disp>0?"count":"done");
+  var dc=Math.max(0,Math.min(disp,WINDOW));
+  var secs=Math.ceil(dc/1000);
+  var level=phase==="done"?0:phase==="idle"?6:Math.max(1,Math.ceil(secs/60));
+  var seed=found.i+dayOfYear(now);
+  var lunch=!!BELLS[found.i][2];
+  var list=(lunch&&level===0)?MSG.L0:MSG[level];
+  return {
+    phase:phase, level:level, real:real, disp:dc, secs:secs,
+    m:Math.floor(secs/60), s:secs%60,
+    final:phase==="count"&&secs<=10,
+    frac:dc/WINDOW,
+    bell:bellLabel(found.i), bellIndex:found.i, lunch:lunch,
+    msg:list[seed%list.length]
+  };
+}
+
+/* ===== Éléments graphiques du système CSASL ===== */
+var ECUSSON='<svg viewBox="0 0 60 60" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.978 37.87c2.688 7.296 8.561 17.083 21.263 21.985.265.111.536.145.759.145h.007c.249 0 .496-.038.754-.142 12.71-4.901 18.589-14.691 21.267-21.988 2.826-7.705 2.799-14.229 2.797-14.753V2.052A2.053 2.053 0 0 0 52.763 0H7.247C6.125 0 5.175.899 5.175 2.052V23.1c-.002.53-.025 7.058 2.804 14.771Zm42.72-14.751c.001.14.049 6.316-2.58 13.417-3.407 9.216-9.482 15.655-18.111 19.204-3.831-1.577-7.141-3.735-9.948-6.433L50.698 18.92v4.199Zm-41.389-.026V4.1h26.523L10.01 29.711c-.719-3.82-.702-6.497-.701-6.614v-.004Z"/></svg>';
+var STAR='<svg class="star" viewBox="0 0 160 160" aria-hidden="true"><path d="M82.177 62.12 64.149 36.347c-1.202-1.719-3.902-.664-3.62 1.414l4.34 32.084a2 2 0 0 1-1.58 2.228l-26.94 5.515c-1.88.385-2.191 2.94-.46 3.765L60.254 92.97a2 2 0 0 1 1.133 1.638l3.019 35.859c.172 2.041 2.937 2.535 3.804.679l15.063-32.223a2 2 0 0 1 2.414-1.06l23.453 7.41c1.764.557 3.274-1.373 2.309-2.951l-9.801-16.024a2.001 2.001 0 0 1-.059-1.984l17.508-32.877c.893-1.678-.838-3.539-2.576-2.768L84.626 62.803a2 2 0 0 1-2.45-.682ZM96.055 20.785l6 9M115.203 17l-3.152 17.784"/></svg>';
+var ARROW='<svg class="arrow" viewBox="0 0 160 160" aria-hidden="true"><path d="M30.678 22.287c-14.108 30.138 5.824 79.073 37.45 83.066 31.626 3.993 20.358-65.097.758-62.438-19.6 2.658 1.403 62.533 41.169 75.507 19.136 6.242 31.62-2.041 35.728-4.245"/><path d="M126.177 104.795c9.287 6.775 17.066 8.47 19.707 8.871.424.065.66.559.418.913-2.115 3.093-9.735 14.417-11.584 19.667"/></svg>';
+var BRAND='<div class="brand">'+ECUSSON+'<span>Secondaire<i>|</i>Lachine</span></div>';
+var DIGITS='<span class="t num"><span class="m"></span><span class="colon">:</span><span class="s"></span></span><span class="ding">Ding!</span><span class="idle"></span>';
+
+/* ===== Fabrique de designs ===== */
+function makeDesign(type, frame){
+  var st=document.createElement("div");
+  st.className="stage d-"+type+" enter";
+  frame.appendChild(st);
+  var q=function(s){return st.querySelector(s);};
+  var html="";
+  if(type==="a"){
+    html=BRAND+'<div class="pill">Cloche de<b class="bell"></b></div>'+
+      '<div class="kicker anim-in"></div>'+
+      '<div class="digits anim-in">'+DIGITS+'</div>'+STAR+
+      '<div class="msg anim-in"></div>'+
+      '<div class="bar">'+'<div class="seg"><i></i></div>'.repeat(5)+'</div>'+'<div class="lunch"><b>En dîner? Bon appétit!</b><span>Le décompte est pour les élèves qui ont un cours.</span></div>';
+  }else if(type==="b"){
+    var C=2*Math.PI*360, segs="", bases="";
+    for(var k=0;k<5;k++){
+      bases+='<circle class="base" cx="410" cy="410" r="360" pathLength="360" stroke-dasharray="64 296" transform="rotate('+(-90+k*72+4)+' 410 410)"/>';
+      segs+='<circle class="act" data-k="'+k+'" cx="410" cy="410" r="360" pathLength="360"/>';
+    }
+    html=BRAND+'<div class="kicker anim-in"></div><div class="title anim-in">Cloche à <span class="bell"></span></div>'+
+      '<div class="msg anim-in"></div>'+ARROW+'<div class="lunch"><b>En dîner? Bon appétit!</b><span>Le décompte est pour les élèves qui ont un cours.</span></div>'+
+      '<div class="ringwrap anim-in"><svg viewBox="0 0 820 820">'+bases+segs+'</svg>'+
+      '<div class="center"><div class="digits">'+DIGITS+'</div><div class="sub"></div></div></div>';
+  }else{
+    var stops=[["Casier","5:00"],["Escalier","4:00"],["Corridor","3:00"],["Porte","2:00"],["Chaise","1:00"],["Ding!","0:00"]], sh="";
+    for(var j=0;j<6;j++) sh+='<div class="stop" style="left:'+(160+j*320)+'px"><div class="dot"></div><b>'+stops[j][0]+'</b><span class="num">'+stops[j][1]+'</span></div>';
+    html=BRAND+'<div class="pill">Cloche de<b class="bell"></b></div>'+
+      '<div class="digits anim-in">'+DIGITS+'</div>'+
+      '<div class="kicker anim-in"></div><div class="msg anim-in"></div>'+'<div class="lunch"><b>En dîner? Bon appétit!</b><span>Le décompte est pour les élèves qui ont un cours.</span></div>'+
+      '<div class="road"><i></i></div>'+sh+
+      '<div class="marker"><div class="bob"><div class="tag">Toi</div><div class="puck">'+ECUSSON+'</div></div></div>';
+  }
+  st.innerHTML=html;
+
+  var el={digits:q(".digits"), m:q(".m"), s:q(".s"), msg:q(".msg"), kicker:q(".kicker"), bell:q(".bell")};
+  var last={level:null,msg:null,secs:null,phase:null};
+
+  function setMsg(text, animate){
+    if(last.msg===text) return;
+    last.msg=text;
+    if(!animate){el.msg.textContent=text;return;}
+    el.msg.classList.add("swap");
+    setTimeout(function(){el.msg.textContent=text;el.msg.classList.remove("swap");},360);
+  }
+
+  function update(S, animate){
+    if(last.level!==S.level){
+      st.className=st.className.replace(/\blvl-\d\b/g,"").trim()+" lvl-"+S.level;
+      // réanimer l'entrée quand l'écran apparaît
+      if(animate && last.level===6 && S.level===5){st.classList.remove("enter");void st.offsetWidth;st.classList.add("enter");}
+      last.level=S.level;
+    }
+    st.classList.toggle("final",S.final);
+    st.classList.toggle("has-lunch",S.lunch);
+    el.bell.textContent=S.bell;
+    el.m.textContent=S.m; el.s.textContent=String(S.s).padStart(2,"0");
+    q(".idle").textContent=S.bell;
+    setMsg(S.msg, animate);
+    if(animate && S.final && last.secs!==S.secs){ el.digits.classList.remove("pop"); void el.digits.offsetWidth; el.digits.classList.add("pop"); }
+    last.secs=S.secs;
+
+    var used=1-S.frac; // 0 → 1
+    if(type==="a"){
+      el.kicker.textContent=S.final?"Plus que quelques secondes":KICK_A[S.level];
+      var segs=st.querySelectorAll(".seg i");
+      for(var i=0;i<5;i++){
+        // morceau i = minute (5-i); se vide de gauche à droite
+        var f;
+        if(S.phase==="idle") f=1; else if(S.phase==="done") f=0;
+        else f=Math.max(0,Math.min(1,(S.disp-(4-i)*60000)/60000));
+        segs[i].style.width=(f*100)+"%";
+      }
+    }else if(type==="b"){
+      el.kicker.textContent=S.phase==="idle"?"Prochaine période":S.phase==="done"?"C'est l'heure":(S.level===1?"Dernière minute":"Prochaine période");
+      q(".sub").textContent=S.phase==="idle"?"Prochaine cloche":S.phase==="done"?"Bonne période":(S.final?"Go go go":"Avant la cloche");
+      var acts=st.querySelectorAll(".act");
+      for(var k=0;k<5;k++){
+        var fr;
+        if(S.phase==="idle"||S.phase==="done") fr=1;
+        else fr=Math.max(0,Math.min(1,(S.disp-(4-k)*60000)/60000));
+        // segment k : de (k*72+4)° sur 64°, se vide par son début
+        var len=64*fr, start=k*72+4+(64-len);
+        var c=acts[k];
+        if(len<0.6){c.style.opacity=0;continue;}
+        c.style.opacity=S.phase==="idle"?.35:1;
+        c.setAttribute("stroke-dasharray",len+" "+(360-len));
+        c.setAttribute("transform","rotate("+(-90+start)+" 410 410)");
+      }
+    }else{
+      el.kicker.textContent=S.phase==="idle"?"Prochaine cloche":S.phase==="done"?"C'est l'heure":(S.final?"Plus que quelques secondes":"Avant la cloche");
+      var p=S.phase==="idle"?0:S.phase==="done"?1:used;
+      q(".road i").style.width=(p*100)+"%";
+      q(".marker").style.left=(160+p*1600)+"px";
+      var stopsEl=st.querySelectorAll(".stop");
+      for(var j=0;j<6;j++) stopsEl[j].classList.toggle("done", S.phase!=="idle" && p>=j/5-0.0001);
+    }
+  }
+  return {update:update, stage:st};
+}
+
+/* ===== Mise à l'échelle 1920 x 1080 ===== */
+function fit(frame){
+  var st=frame.querySelector(".stage"); if(!st) return;
+  var w=frame.clientWidth, h=frame.clientHeight, s=Math.min(w/1920,h/1080);
+  st.style.transform="translate("+((w-1920*s)/2)+"px,"+((h-1080*s)/2)+"px) scale("+s+")";
+}
+var ro=new ResizeObserver(function(es){es.forEach(function(e){fit(e.target);});});
+
+/* ===== Horloge (réelle ou simulée) ===== */
+var clock={base:Date.now(), real:performance.now(), speed:1, mode:"live"};
+var simBell=[9,22], lastSim=null;
+function now(){return clock.base+(performance.now()-clock.real)*clock.speed;}
+function setSim(dispSec, speed, mode){
+  var b=new Date(); b.setHours(simBell[0],simBell[1],0,0);
+  lastSim=[dispSec,speed,mode];
+  clock={base:b.getTime()-BUFFER-dispSec*1000, real:performance.now(), speed:speed||1, mode:mode};
+}
+
+/* ===== Démarrage ===== */
+var params=new URLSearchParams(location.search);
+var solo=params.get("d");
+var live=[];
+
+if(solo && /^[abc]$/.test(solo)){
+  document.body.classList.add("solo");
+  var f=document.getElementById("solo"); f.style.display="block";
+  live.push(makeDesign(solo,f)); ro.observe(f);
+  if(params.get("bell")) simBell=params.get("bell").split(/[h:,]/).map(Number);
+  if(params.get("sim")) setSim(parseFloat(params.get("sim")), parseFloat(params.get("speed")||"1"), "sim");
+}else{
+  ["a","b","c"].forEach(function(t){
+    var f=document.getElementById("live-"+t);
+    live.push(makeDesign(t,f)); ro.observe(f);
+    // storyboard figé
+    var board=document.getElementById("board-"+t);
+    var shots=[[281,"5 min"],[218,"4 min"],[172,"3 min"],[84,"2 min"],[7,"Dernière minute"],[-3,"Cloche"]];
+    var caps={
+      a:["Calme. Fond pâle, gros chiffres, barre en 5 morceaux.",
+         "Même ambiance. Un morceau de barre de moins.",
+         "Le fond passe au bleu vif : on le voit du bout du corridor.",
+         "Bleu roi. Les deux-points se mettent à clignoter.",
+         "Fond foncé, accent rouge, les chiffres battent. Les 10 dernières secondes, ils sautent.",
+         "« Ding! » sur fond jaune, qui se balance doucement."],
+      b:["Anneau de 5 segments bleu vif, un par minute.",
+         "Un segment s'est éteint, il en reste quatre.",
+         "L'anneau devient blanc.",
+         "Jaune « avis ». Les deux-points clignotent.",
+         "Rouge, le fond respire lentement. Les 10 dernières secondes, l'anneau pulse.",
+         "Anneau complet en jaune, « Ding! » au centre."],
+      c:["Le pion TOI part du casier et avance en continu.",
+         "Escalier franchi. En théorie.",
+         "Le fond passe au bleu vif, la route devient foncée.",
+         "Bleu roi : le pion se met à marcher.",
+         "Fond foncé, route et étiquette TOI en rouge, le pion accélère.",
+         "Arrivé! Le pion se dandine sur « Ding! »."]
+    };
+    shots.forEach(function(sh,idx){
+      var fig=document.createElement("figure");
+      var fr=document.createElement("div"); fr.className="frame";
+      var cap=document.createElement("figcaption");
+      cap.innerHTML="<b>"+sh[1]+"</b>"+caps[t][idx];
+      fig.appendChild(fr); fig.appendChild(cap); board.appendChild(fig);
+      var d=makeDesign(t,fr);
+      var b=new Date(); b.setHours(9,22,0,0);
+      var S=computeState(b.getTime()-BUFFER-sh[0]*1000);
+      d.update(S,false);
+      d.stage.classList.remove("enter");
+      ro.observe(fr);
+    });
+  });
+
+  var ctrls=document.getElementById("ctrls");
+  function mark(key){ctrls.querySelectorAll(".btn").forEach(function(b){b.classList.toggle("on",b.dataset.sim===key);});}
+  ctrls.addEventListener("click",function(e){
+    var b=e.target.closest("[data-sim]"); if(!b) return;
+    var v=b.dataset.sim;
+    if(v==="live"){clock={base:Date.now(),real:performance.now(),speed:1,mode:"live"};}
+    else if(v==="fast"){setSim(305,10,"fast");}
+    else setSim(parseFloat(v),1,"sim");
+    mark(v);
+  });
+  document.querySelectorAll("[data-fs]").forEach(function(b){
+    b.addEventListener("click",function(){var f=document.getElementById("live-"+b.dataset.fs); if(f.requestFullscreen) f.requestFullscreen();});
+  });
+  document.getElementById("bells").addEventListener("click",function(e){
+    var b=e.target.closest("[data-bell]"); if(!b) return;
+    simBell=b.dataset.bell.split(",").map(Number);
+    document.querySelectorAll("#bells .btn").forEach(function(x){x.classList.toggle("on",x===b);});
+    if(clock.mode!=="live"&&lastSim) setSim(lastSim[0],lastSim[1],lastSim[2]);
+  });
+  setSim(182,1,"sim"); mark("182");
+}
+
+var statusEl=document.getElementById("status");
+function fmt(ms){var neg=ms<0; ms=Math.abs(ms); var t=Math.round(ms/1000); return (neg?"-":"")+Math.floor(t/60)+":"+String(t%60).padStart(2,"0");}
+function hms(d){return d.toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+var lastStatus=0;
+function tick(){
+  var n=now(), S=computeState(n);
+  live.forEach(function(d){d.update(S,true);});
+  if(statusEl && performance.now()-lastStatus>200){
+    lastStatus=performance.now();
+    statusEl.innerHTML=(clock.mode==="live"?"En direct · ":"Simulation · ")+"heure : <b>"+hms(new Date(n))+"</b> · prochaine cloche : <b>"+S.bell+
+      "</b> · temps réel restant : <b>"+fmt(S.real)+"</b> · affiché : <b>"+(S.phase==="idle"?"(écran en attente)":fmt(S.disp))+"</b>";
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
